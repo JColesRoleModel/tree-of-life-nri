@@ -1,7 +1,7 @@
 // Watch: your library of videos and audiobooks, each tagged Body, Mind or Spirit. A video plays inside the page and
 // only the seconds it actually plays count toward its ring (pauses, buffering, skipping ahead and a hidden page add
 // nothing). Long ones (45 min or more) remember where you stopped. 🎲 Random picks for you, including Tree of Life
-// practice routines and the Scroll.
+// practice routines.
 import { $, $$, h, fill, toast, onError, openModal, closeModal, signedInPage, account } from '../hub/page.js';
 import { RINGS, ringOf, SessionTimer, byDay, activityEntries, practiceEntries, today, fmtMin, fmtClock, DEFAULT_GOALS } from '../hub/rings.js';
 
@@ -274,7 +274,7 @@ $('#edit-remove').addEventListener('click', () => {
 });
 
 /* ---------- 🎲 Random ---------- */
-// Each ring can also roll something outside the library: practice routines, or the Scroll.
+// Each ring can also roll something outside the library: practice routines.
 const PRACTICE = {
   body: { label: 'Innervation', links: ['lower.html?routine=HIPS1', 'lower.html?routine=HIPS2', 'upper.html?routine=RANDOM', 'head.html?routine=RANDOM', 'mudras.html'] },
   spirit: { label: 'Practice', links: ['breathwork.html', 'eyes.html?routine=FULL', 'eyes.html?routine=GROUND', 'eyes.html?routine=RESTORE', 'eyes.html?routine=ALERT'] },
@@ -283,7 +283,7 @@ const LENGTHS = [['any', 'Any'], [12, '≤ 10m'], [25, '≤ 20m'], [50, '≤ 45m
 const roll = { ring: 'any', mode: 'videos', len: 'any' };
 function renderRandom() {
   renderRingPick($('#pick-ring'), roll.ring, (id) => { roll.ring = roll.ring === id ? 'any' : id; if (roll.mode !== 'videos' && roll.mode !== 'all') roll.mode = 'videos'; renderRandom(); });
-  const other = roll.ring === 'mind' ? { id: 'scroll', label: 'The Scroll' } : PRACTICE[roll.ring] ? { id: 'practice', label: PRACTICE[roll.ring].label } : null;
+  const other = PRACTICE[roll.ring] ? { id: 'practice', label: PRACTICE[roll.ring].label } : null;
   const modes = [['videos', 'Videos'], ...(other ? [[other.id, other.label]] : []), ['all', other ? 'Fully random' : 'Anything']];
   if (!modes.some(([m]) => m === roll.mode)) roll.mode = 'videos';
   $('#mode-label').textContent = roll.ring === 'any' ? 'Any ring: tap one above to narrow it' : 'How?';
@@ -310,7 +310,7 @@ $('#roll').addEventListener('click', () => {
   const ring = roll.ring === 'any' ? RINGS[Math.floor(Math.random() * 3)].id : roll.ring;
   let mode = roll.mode;
   if (mode === 'all') {
-    const opts = ['videos', ...(ring === 'mind' ? ['scroll'] : PRACTICE[ring] ? ['practice'] : [])];
+    const opts = ['videos', ...(PRACTICE[ring] ? ['practice'] : [])];
     mode = opts[Math.floor(Math.random() * opts.length)];
   }
   if (mode === 'practice' && PRACTICE[ring]) {
@@ -318,7 +318,6 @@ $('#roll').addEventListener('click', () => {
     location.href = '../wellness/' + links[Math.floor(Math.random() * links.length)];
     return;
   }
-  if (mode === 'scroll') { location.href = '../scroll/'; return; }
   const saved = roll.ring;
   if (roll.ring === 'any' && roll.mode === 'all') roll.ring = ring;
   const v = pickVideo();
