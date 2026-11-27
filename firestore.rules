@@ -21,15 +21,6 @@ service cloud.firestore {
         && request.resource.data.duration is number && request.resource.data.duration > 0 && request.resource.data.duration <= 3600
         && request.resource.data.timestamp is number;
     }
-    // Tasks (the to-do list): due-date and general tasks.
-    match /users/{uid}/tasks/{taskId} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 300
-        && (!('notes' in request.resource.data) || (request.resource.data.notes is string && request.resource.data.notes.size() <= 5000))
-        && (!('section' in request.resource.data) || request.resource.data.section in ['due', 'general']);
-    }
     // Watch library: one document per video (id = YouTube video id).
     match /users/{uid}/library/{videoId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -40,25 +31,18 @@ service cloud.firestore {
         && (!('notes' in request.resource.data) || (request.resource.data.notes is string && request.resource.data.notes.size() <= 2000))
         && request.resource.data.size() <= 20;
     }
-    // Activity: one document per session counting toward a ring: Watch and Scroll (timed, at most 4 hours each), or
+    // Activity: one document per session counting toward a ring: Watch (timed, at most 4 hours each), or
     // logged by hand on the Rings page (at most 24 hours).
     match /users/{uid}/activity/{sessionId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.ring in ['body', 'mind', 'spirit']
-        && request.resource.data.source in ['watch', 'scroll', 'manual']
+        && request.resource.data.source in ['watch', 'manual']
         && request.resource.data.seconds is number && request.resource.data.seconds >= 0
         && request.resource.data.seconds <= (request.resource.data.source == 'manual' ? 86400 : 14400)
         && request.resource.data.startedAt is number
         && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 200))
         && request.resource.data.size() <= 12;
-    }
-    // The Scroll: one document per card, with its own counts (views, time on screen, liked, saved).
-    match /users/{uid}/scroll/{cardId} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 2000))
-        && request.resource.data.size() <= 20;
     }
     // Check-ins: how you felt and the scores of the short tests, one document per check-in (with every raw trial).
     match /users/{uid}/checkins/{checkinId} {
