@@ -16,7 +16,6 @@ const ICONS = {
   coin: '<circle cx="12" cy="12" r="8"/><path d="M14.6 9.3c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2s1.1 1.7 2.6 2.1 2.7.9 2.7 2.1-1.2 2-2.7 2c-1.2 0-2.2-.5-2.7-1.5M12 6.4v1.5M12 16.2v1.5"/>',
   menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
   check: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.3l2.8 2.8L16.2 9"/>',
-  scroll: '<path d="M7 4.5h10.5a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2H16v9a2.5 2.5 0 0 1-2.5 2.5H6.5A2.5 2.5 0 0 1 4 17.5v0A2.5 2.5 0 0 1 6.5 15H7z M7 4.5a2 2 0 0 0-2 2M10 9h3M10 12h3"/>',
   rings: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2.5"/>',
   screen: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -52,11 +51,8 @@ const SECTIONS = [
   { id: 'anatomy', label: '3D Anatomy', href: '?view=3d', icon: 'body' },
   { id: 'practice', label: 'Practice', href: 'wellness/', icon: 'lotus' },
   { id: 'watch', label: 'Watch', href: 'watch/', icon: 'play' },
-  { id: 'scroll', label: 'Scroll', href: 'scroll/', icon: 'scroll' },
-  { id: 'tasks', label: 'Tasks', href: 'tasks/', icon: 'check' },
   { id: 'rings', label: 'Rings', href: 'rings/', icon: 'rings' },
   { id: 'checkin', label: 'Check-in', href: 'checkin/', icon: 'pulse' },
-  { id: 'dashboard', label: 'Dashboard', href: 'dashboard/', icon: 'screen' },
 ];
 export const SITE_SECTIONS = SECTIONS;
 // The practice pages, listed in the Menu wherever you are.
@@ -283,7 +279,7 @@ function renderStatus() {
   if (box) box.innerHTML = Object.values(hub.status).filter(Boolean).map((t) => `<div>${esc(t)}</div>`).join('');
 }
 
-// The same numbers as the Rings page: every ring (practice, Watch, Scroll and logged time) from the account when
+// The same numbers as the Rings page: every ring (practice, Watch and logged time) from the account when
 // signed in, to the second; only this device's practice records when not.
 let statsReq = 0;
 const STATS_KEY = 'tolnri.account.stats.v1';
