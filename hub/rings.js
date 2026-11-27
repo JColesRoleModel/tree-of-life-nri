@@ -1,7 +1,7 @@
-// Body / Mind / Spirit: the three rings, shared by Watch, Scroll, Rings and the Dashboard.
+// Body / Mind / Spirit: the three rings, shared by Watch, Rings and Check-in.
 //
 // Time comes from two places:
-//   - users/<id>/activity: one document per Watch or Scroll session, rewritten as it goes (so time already spent is
+//   - users/<id>/activity: one document per Watch session, rewritten as it goes (so time already spent is
 //     kept even if the page closes mid-video) and never more than the time actually spent; or one logged by hand on
 //     the Rings page (source 'manual', with tags and notes in `extra`).
 //   - the practice pages' own records (users/<id>/sessions, and this device's copy in localStorage), mapped to a ring
@@ -9,7 +9,7 @@
 
 export const RINGS = [
   { id: 'body', label: 'Body', color: '#3fe08f', hint: 'Yoga, stretching, lymph drainage, innervation, mudras' },
-  { id: 'mind', label: 'Mind', color: '#e6bd6a', hint: 'Talks, books, the Scroll, uplifting videos' },
+  { id: 'mind', label: 'Mind', color: '#e6bd6a', hint: 'Talks, books, uplifting videos' },
   { id: 'spirit', label: 'Spirit', color: '#a77bff', hint: 'Meditation, breathwork, neuro-ocular work' },
 ];
 export const ringOf = (id) => RINGS.find((r) => r.id === id) || RINGS[1];
