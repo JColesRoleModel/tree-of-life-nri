@@ -1,17 +1,16 @@
 // Home's "Today": where you stand at a glance, above the tiles. Today's three rings to the second with what's left of
-// each goal, one quiet "Next up" suggestion, the last check-in against your 7-day average, the next tasks due, and on
+// each goal, one quiet "Next up" suggestion, the last check-in against your 7-day average, and on
 // Sundays and Mondays a look back at the week. Suggests, never nags. Signed out, only the tiles show.
 //
-// Kept light: it listens to the last 15 days of time, 30 days of check-ins and the task list, all from the account's
+// Kept light: it listens to the last 15 days of time, 30 days of check-ins, all from the account's
 // copy on this device first (account.js keeps one), so it fills in at once and then stays live.
 import { hub } from '../hub/nav.js';
 import { RINGS, DEFAULT_GOALS, byDay, activityEntries, practiceEntries, ringsSVG, today, fmtExact, dayKey, daysBack, sessionsOf, allStreak } from '../hub/rings.js';
 import { METRICS, averageOf, trend, fmtMetric, median } from '../checkin/logic.js';
-import { sectionOf, byDue, formatDue, isLate } from '../tasks/logic.js';
 
 const account = hub.account;
 const box = document.getElementById('today');
-const state = { uid: null, activity: [], sessions: [], goals: { ...DEFAULT_GOALS }, checkins: [], tasks: null, unsubs: [] };
+const state = { uid: null, activity: [], sessions: [], goals: { ...DEFAULT_GOALS }, checkins: [], unsubs: [] };
 const CACHE_KEY = 'tolnri.home.today.v1';
 
 // Where each kind of time can be done, for "Next up".
@@ -22,13 +21,11 @@ const PLACES = {
   'Lower Body Innervation': ['../wellness/lower.html', 'Lower body'],
   'Upper Body Innervation': ['../wellness/upper.html', 'Upper body'],
   'Head Innervation': ['../wellness/head.html', 'Head'],
-  scroll: ['../scroll/', 'The Scroll'],
   watch: ['../watch/', 'Watch'],
 };
-const FALLBACK = { body: 'Lower Body Innervation', mind: 'scroll', spirit: 'Breathwork Toolkit' };
+const FALLBACK = { body: 'Lower Body Innervation', mind: 'watch', spirit: 'Breathwork Toolkit' };
 const CHECK_SCORES = ['feel.clarity', 'math.correct', 'reaction.medianMs', 'breath.holdS'].map((id) => METRICS.find((m) => m.id === id));
 
-const titleCase = (s) => s.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\b(Am|Pm)\b/g, (x) => x.toUpperCase());
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // Last visit's picture shows at once while the account loads.
@@ -38,7 +35,7 @@ hub.onUser((user) => {
   if ((user?.uid || null) === state.uid) return;
   state.unsubs.forEach((u) => u()); state.unsubs = [];
   state.uid = user?.uid || null;
-  Object.assign(state, { activity: [], sessions: [], checkins: [], tasks: null, goals: { ...DEFAULT_GOALS } });
+  Object.assign(state, { activity: [], sessions: [], checkins: [], goals: { ...DEFAULT_GOALS } });
   if (!user) { box.hidden = true; box.replaceChildren(); return; }
   const sub = (p) => p.then((u) => state.unsubs.push(u)).catch(console.error);
   const since = daysBack(15).getTime();
@@ -46,7 +43,6 @@ hub.onUser((user) => {
   sub(account.watchCollection(state.uid, 'sessions', (d) => { state.sessions = d; render(); }, console.error, 'timestamp', since));
   sub(account.watchCollection(state.uid, 'prefs', (d) => { state.goals = { ...DEFAULT_GOALS, ...(d.find((x) => x.id === 'main')?.goals || {}) }; render(); }, console.error));
   sub(account.watchCollection(state.uid, 'checkins', (d) => { state.checkins = d.sort((a, b) => b.startedAt - a.startedAt); render(); }, console.error, 'startedAt', daysBack(30).getTime()));
-  sub(account.watchTasks(state.uid, (d) => { state.tasks = d; render(); }, console.error));
 });
 // The day turns over while the page is open: start the new day.
 setInterval(() => { if (state.uid && render.day && render.day !== today()) render(); }, 60000);
@@ -56,7 +52,7 @@ function render() {
   const entries = [...activityEntries(state.activity), ...practiceEntries(state.sessions)];
   const days = byDay(entries);
   const t = days[today()] || {};
-  const html = [ringsCard(t, days), nextUp(t, entries), checkCard(), tasksCard(), weekCard(days)].filter(Boolean).join('');
+  const html = [ringsCard(t, days), nextUp(t, entries), checkCard(), weekCard(days)].filter(Boolean).join('');
   box.innerHTML = html;
   box.hidden = false;
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ html })); } catch {}
@@ -118,13 +114,6 @@ function checkCard() {
     <div class="td-scores">${rows}</div><p class="td-key">Arrows: against your 7-day average.</p></section>`;
 }
 
-function tasksCard() {
-  if (!state.tasks) return '';
-  const due = state.tasks.filter((t) => !t.completed && !t.deleted && sectionOf(t) === 'due' && t.due).sort(byDue).slice(0, 3);
-  if (!due.length) return `<section class="td-card td-tasks"><div class="td-title"><a href="../tasks/">Tasks</a></div><p class="td-muted">Nothing due.</p></section>`;
-  return `<section class="td-card td-tasks"><div class="td-title"><a href="../tasks/">Tasks</a> <small>next due</small></div>
-    ${due.map((t) => `<a class="td-task${isLate(t) ? ' late' : ''}" href="../tasks/"><span>${esc(t.title)}</span><small>${esc(titleCase(formatDue(t)))}</small></a>`).join('')}</section>`;
-}
 
 // Sunday and Monday: the week in review (Sunday: this week so far; Monday: the week just finished).
 function weekCard(days) {
