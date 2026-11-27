@@ -1,4 +1,4 @@
-// Shared bits for the site's own pages (Watch, Scroll, Rings, Dashboard): the signed-in gate, a toast, dialogs, and
+// Shared bits for the site's own pages (Watch, Rings, Check-in): the signed-in gate, a toast, dialogs, and
 // a small element builder. Each page has #gate (with #gate-text and #gate-signin), #app and #toast.
 import { hub } from './nav.js';
 
