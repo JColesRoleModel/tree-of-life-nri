@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Tree of Life: Neurological Research Institute</title>
-  <meta name="description" content="Explore the body in 3D, practice, watch, scroll, keep tasks, and track your Body, Mind and Spirit rings.">
+  <meta name="description" content="Explore your body in 3D, learn the hidden anatomy maps woven through it, take a guided daily practice, and track your Body, Mind and Spirit rings.">
   <link rel="stylesheet" href="../hub/nav.css">
   <link rel="stylesheet" href="../hub/page.css">
   <link rel="icon" type="image/png" href="../icons/icon-192.png">
@@ -36,6 +36,7 @@
     .home { padding-top: 6px; }
     .home-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .home-go { margin: 22px 4px 10px; font: 700 22px/1 var(--serif); color: var(--cream); }
+    .home-about { margin: 0 0 22px; } .home-about p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; } .home-about p:last-child { margin-bottom: 0; }
     .today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .td-card { padding: 16px 18px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); box-shadow: var(--glow); min-width: 0; }
     .td-card a { color: var(--cream); }
@@ -83,6 +84,17 @@
   <header id="hub-nav" data-section="home" data-base="../"></header>
   <main class="home">
     <h1 class="home-h1">Today</h1>
+    <section class="home-hero">
+      <img src="../icons/brand/tree-of-life.webp" alt="">
+      <h1>Tree of Life NRI</h1>
+      <p>Your body in 3D — and the hidden maps drawn on it for thousands of years.</p>
+    </section>
+    <section class="td-card home-about">
+      <p><b>What this is:</b> a free, explorable 3D body with the old anatomy maps — chakras, nadis, the Tree of Life — laid over the real structures, and the innervation practice that ties them together, published in full.</p>
+      <p><b>Who it’s for:</b> the curious — students, movers, meditators, anyone who wants to know the body they live in.</p>
+      <p><b>What you get:</b> 11 body systems to explore tap by tap · the occult anatomy overlays · guided innervation, breathwork, eye-work and mudra practices · Body, Mind and Spirit rings that keep you honest.</p>
+      <p><b>Start here:</b> open 3D Anatomy, tap a system to see its name, then try a two-minute practice and close your first ring.</p>
+    </section>
     <div id="today" class="today" hidden></div>
     <h2 class="home-go">Go to</h2>
     <nav class="home-grid" id="tiles" aria-label="Sections"></nav>
@@ -96,9 +108,6 @@
       ['../checkin/', 'pulse', 'Check-in', 'How you feel, mental math, reaction time, breath hold and more, tracked over time.'],
       ['../watch/', 'play', 'Watch', 'Your library of videos and audiobooks, timed to the second.'],
       ['../wellness/', 'lotus', 'Practice', 'Innervation, breathwork, neuro-ocular and mudras.'],
-      ['../scroll/', 'scroll', 'Scroll', 'A positive doomscroll of the cards you chose.'],
-      ['../tasks/', 'check', 'Tasks', 'Due dates and general to-dos, on every device.'],
-      ['../dashboard/', 'screen', 'Dashboard', 'A light screen to leave on: clock, rings, today.'],
       ['../?view=3d', 'body', '3D Anatomy', 'The body in 3D, layer by layer. Needs a recent device.'],
     ];
     document.getElementById('tiles').innerHTML = TILES.map(([href, ic, label, text, big]) =>
