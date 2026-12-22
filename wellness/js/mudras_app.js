@@ -38,7 +38,8 @@ function playDing() {
   if (!audioEnabled || !audioEl) return;
   try {
     audioEl.currentTime = 0;
-    audioEl.play();
+    const p = audioEl.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
   } catch (e) {
     // ignore autoplay restrictions
   }
@@ -438,6 +439,50 @@ function initMudrasApp() {
       stopMudraSession();
       switchScreen("screen-config");
     });
+  }
+
+  // Unified URL query parameter API: routine (RANDOM | CUSTOM | SINGLE), count/exercises, sec/seconds, rest, audio, autostart=1
+  const params = new URLSearchParams(window.location.search);
+  const rawRoutine = (params.get("routine") || "").trim().toUpperCase();
+  const rawCount = params.get("count") ?? params.get("exercises");
+  const rawSec = params.get("sec") ?? params.get("seconds");
+  const rawRest = params.get("rest");
+  const rawAudio = params.get("audio");
+  const autostart = params.get("autostart") === "1" || params.get("autostart") === "true";
+
+  if (rawAudio === "0" || rawAudio === "1") {
+    audioEnabled = rawAudio === "1";
+    if (audioToggle) {
+      audioToggle.dataset.on = audioEnabled ? "1" : "0";
+      const labelSpan = audioToggle.querySelector(".pill-label");
+      if (labelSpan) labelSpan.textContent = audioEnabled ? "On" : "Off";
+    }
+  }
+  if (rawCount != null && !isNaN(parseInt(rawCount, 10))) {
+    const v = Math.max(1, Math.min(MUDRA_FILES.length, parseInt(rawCount, 10)));
+    const el = qs("#input-mudra-count");
+    if (el) el.value = String(v);
+    prefs.count = v;
+  }
+  if (rawSec != null && !isNaN(parseInt(rawSec, 10))) {
+    const v = Math.max(5, Math.min(300, parseInt(rawSec, 10)));
+    const el = qs("#input-seconds");
+    if (el) el.value = String(v);
+    prefs.secondsPerMudra = v;
+  }
+  if (rawRest != null && !isNaN(parseInt(rawRest, 10))) {
+    const v = Math.max(0, Math.min(120, parseInt(rawRest, 10)));
+    const el = qs("#input-rest");
+    if (el) el.value = String(v);
+    prefs.restBetween = v;
+  }
+
+  if (rawRoutine || rawCount != null || rawSec != null || autostart) {
+    handleGenerateClick(rawRoutine === "SINGLE");
+    switchScreen("screen-player");
+    if (autostart) {
+      togglePlayPause();
+    }
   }
 }
 

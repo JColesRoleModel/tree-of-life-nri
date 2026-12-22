@@ -115,7 +115,8 @@ function playDing() {
   if (!audioEnabled || !audioEl) return;
   try {
     audioEl.currentTime = 0;
-    audioEl.play();
+    const p = audioEl.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
   } catch (e) {
     // ignore autoplay errors
   }
@@ -171,15 +172,17 @@ function sortedMovementsFor(key) {
 }
 
 // CUSTOM RANDOM SEQUENCE (3–12 positions from all head files)
-function handleCustomSequence() {
+function handleCustomSequence(requestedCount) {
   const allMoves = Array.from(
     new Set([].concat(...Object.values(ROUTINES).map(arr => arr.map(m => m.file))))
   );
   const maxAllowed = Math.min(12, allMoves.length);
-  let num = parseInt(
-    prompt(`Enter number of movements for a custom random routine (3–${maxAllowed})`, "5"),
-    10
-  );
+  let num = (typeof requestedCount === "number" && !isNaN(requestedCount))
+    ? requestedCount
+    : parseInt(
+      prompt(`Enter number of movements for a custom random routine (3–${maxAllowed})`, "5"),
+      10
+    );
   if (isNaN(num) || num < 3) num = 3;
   if (num > maxAllowed) num = maxAllowed;
 
@@ -626,14 +629,57 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Optional deep link: head.html?routine=lion, etc.
+  // Unified URL query parameter API: routine (key | RANDOM | CUSTOM), count/exercises, sec/seconds, rest, rounds, audio, autostart=1
   const params = new URLSearchParams(window.location.search);
-  const r = params.get("routine");
-  if (r) {
-    const key = r.toUpperCase();
-    if (ROUTINES[key]) {
-      handleRoutineSelected(key);
+  const rawRoutine = (params.get("routine") || "").trim().toUpperCase();
+  const rawCount = params.get("count") ?? params.get("exercises");
+  const parsedCount = rawCount != null ? parseInt(rawCount, 10) : NaN;
+  const rawSec = params.get("sec") ?? params.get("seconds");
+  const rawRest = params.get("rest");
+  const rawRounds = params.get("rounds");
+  const rawAudio = params.get("audio");
+  const autostart = params.get("autostart") === "1" || params.get("autostart") === "true";
+
+  if (rawAudio === "0" || rawAudio === "1") {
+    audioEnabled = rawAudio === "1";
+    if (audioToggle) {
+      audioToggle.dataset.on = audioEnabled ? "1" : "0";
+      const labelSpan = audioToggle.querySelector(".pill-label");
+      if (labelSpan) labelSpan.textContent = audioEnabled ? "On" : "Off";
     }
+  }
+  if (rawSec != null && !isNaN(parseInt(rawSec, 10))) {
+    const v = Math.max(5, Math.min(300, parseInt(rawSec, 10)));
+    const el = qs("#input-seconds");
+    if (el) el.value = String(v);
+    prefs.secondsPerMovement = v;
+  }
+  if (rawRest != null && !isNaN(parseInt(rawRest, 10))) {
+    const v = Math.max(0, Math.min(60, parseInt(rawRest, 10)));
+    const el = qs("#input-rest");
+    if (el) el.value = String(v);
+    prefs.restBetween = v;
+  }
+  if (rawRounds != null && !isNaN(parseInt(rawRounds, 10))) {
+    const v = Math.max(1, Math.min(10, parseInt(rawRounds, 10)));
+    const el = qs("#input-rounds");
+    if (el) el.value = String(v);
+    prefs.rounds = v;
+  }
+
+  let deepLinked = false;
+  if (rawRoutine === "CUSTOM" || (!rawRoutine && !isNaN(parsedCount))) {
+    handleCustomSequence(isNaN(parsedCount) ? 5 : parsedCount);
+    deepLinked = true;
+  } else if (rawRoutine === "RANDOM") {
+    pickRandomRoutine();
+    deepLinked = true;
+  } else if (rawRoutine && ROUTINES[rawRoutine]) {
+    handleRoutineSelected(rawRoutine);
+    deepLinked = true;
+  }
+  if (deepLinked && autostart) {
+    collectPrefsAndStart();
   }
 
   // Stats button handler

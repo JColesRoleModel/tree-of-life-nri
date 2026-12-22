@@ -716,6 +716,74 @@ document.addEventListener("DOMContentLoaded", () => {
   hyperScreen.classList.remove("active");
 
   /* --------------------------------------------------------
+   * UNIFIED URL QUERY PARAMETER API (pattern, sec/seconds, rounds, count/exercises, autostart=1)
+   * ------------------------------------------------------ */
+  const params = new URLSearchParams(window.location.search);
+  const rawPattern = (params.get("pattern") || params.get("routine") || "").trim().toLowerCase();
+  const rawSec = params.get("sec") ?? params.get("seconds");
+  const rawRounds = params.get("rounds");
+  const rawCount = params.get("count") ?? params.get("exercises");
+  const autostart = params.get("autostart") === "1" || params.get("autostart") === "true";
+
+  if (rawSec != null && !isNaN(parseFloat(rawSec)) && phaseDurationInput) {
+    const secVal = Math.max(1, Math.min(20, parseFloat(rawSec)));
+    phaseDurationInput.value = String(secVal);
+    altDurationMs = secVal * 1000;
+    if (totalTimeEl) totalTimeEl.textContent = secVal.toFixed(1) + "s";
+  }
+  if (rawRounds != null && !isNaN(parseInt(rawRounds, 10)) && hvRoundsEl) {
+    hvRoundsEl.value = String(Math.max(2, Math.min(12, parseInt(rawRounds, 10))));
+  }
+  if (rawCount != null && !isNaN(parseInt(rawCount, 10)) && hvBreathsSelectEl) {
+    const bVal = Math.max(1, Math.min(200, parseInt(rawCount, 10)));
+    const optMatch = Array.from(hvBreathsSelectEl.options).some(o => o.value === String(bVal));
+    if (optMatch) {
+      hvBreathsSelectEl.value = String(bVal);
+    } else if (hvBreathsCustomEl) {
+      hvBreathsSelectEl.value = "custom";
+      hvBreathsCustomEl.value = String(bVal);
+      hvBreathsCustomEl.classList.remove("hidden-input");
+    }
+  }
+
+  let chosenPattern = "alternate";
+  if (rawPattern === "solar" || rawPattern === "right") chosenPattern = "solar";
+  else if (rawPattern === "lunar" || rawPattern === "left") chosenPattern = "lunar";
+  else if (rawPattern === "open") chosenPattern = "open";
+  else if (rawPattern === "cyclical" || rawPattern === "hyper" || rawPattern === "hyperventilation") chosenPattern = "cyclical";
+  else if (rawPattern === "random") {
+    const opts = ["alternate", "solar", "lunar", "open", "cyclical"];
+    chosenPattern = opts[Math.floor(Math.random() * opts.length)];
+  }
+
+  if (rawPattern) {
+    brandItems.forEach((b) => {
+      b.classList.toggle("active", b.dataset.pattern === chosenPattern);
+    });
+    if (chosenPattern === "open") {
+      showOpenScreen();
+    } else if (chosenPattern === "cyclical") {
+      showHyperScreen();
+    } else if (chosenPattern === "solar") {
+      showNostrilScreenFor("right");
+    } else if (chosenPattern === "lunar") {
+      showNostrilScreenFor("left");
+    } else {
+      showNostrilScreenFor("alternate");
+    }
+  }
+
+  if (autostart) {
+    if (chosenPattern === "open") {
+      openStart();
+    } else if (chosenPattern === "cyclical") {
+      if (startHvBtn) startHvBtn.click();
+    } else {
+      altStart();
+    }
+  }
+
+  /* --------------------------------------------------------
    * STATS BUTTON
    * ------------------------------------------------------ */
 

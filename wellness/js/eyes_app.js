@@ -74,12 +74,14 @@ const ICON_MAP = {};
 // between 3 and 9, shuffles all available gaze files and creates a new
 // sequence.  This does not overwrite the built‑in routines; instead it
 // presents a one‑off sequence under the "Custom Random" label.
-function handleCustomSequence() {
+function handleCustomSequence(requestedCount) {
   // Collect all unique gaze filenames from the defined routines
   const allFiles = Array.from(new Set([].concat(...Object.values(ROUTINES).map(arr => arr.map(m => m.file)))));
   // Determine the maximum number of gazes (cap at 9 since there are only 9 unique positions)
   const maxAllowed = Math.min(9, allFiles.length);
-  let num = parseInt(prompt(`Enter number of gazes for a custom random sequence (3–${maxAllowed})`, "5"), 10);
+  let num = (typeof requestedCount === "number" && !isNaN(requestedCount))
+    ? requestedCount
+    : parseInt(prompt(`Enter number of gazes for a custom random sequence (3–${maxAllowed})`, "5"), 10);
   if (isNaN(num) || num < 3) num = 3;
   if (num > maxAllowed) num = maxAllowed;
   // Shuffle and pick the requested number of gazes
@@ -155,7 +157,8 @@ function playDing() {
   if (!audioEnabled || !audioEl) return;
   try {
     audioEl.currentTime = 0;
-    audioEl.play();
+    const p = audioEl.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
   } catch (e) {
     // Ignore playback errors (e.g. autoplay restrictions)
   }
@@ -362,7 +365,11 @@ function startRoutine() {
   currentMovementIndex = 0;
   currentRound = 1;
   isRunning = true;
-  qs("#btn-play-pause").textContent = "Pause";
+  const playBtnStart = qs("#btn-play-pause");
+  if (playBtnStart) {
+    playBtnStart.textContent = "Pause";
+    playBtnStart.setAttribute("aria-label", "Pause practice");
+  }
   qs("#status-message").textContent = "";
   if (phaseBar) {
     phaseBar.reset();
@@ -516,12 +523,20 @@ function togglePlayPause() {
       clearInterval(movementTimerId);
       movementTimerId = null;
     }
-    qs("#btn-play-pause").textContent = "Resume";
+    const playBtnPause = qs("#btn-play-pause");
+    if (playBtnPause) {
+      playBtnPause.textContent = "Resume";
+      playBtnPause.setAttribute("aria-label", "Resume practice");
+    }
     if (phaseBar) phaseBar.pause();
     if (window.timeTracker) window.timeTracker.pauseMovement();
   } else {
     isRunning = true;
-    qs("#btn-play-pause").textContent = "Pause";
+    const playBtnResume = qs("#btn-play-pause");
+    if (playBtnResume) {
+      playBtnResume.textContent = "Pause";
+      playBtnResume.setAttribute("aria-label", "Pause practice");
+    }
     // Continue the current phase from where it was paused
     qs("#status-message").textContent = "";
     startPhase(currentPhase || "move", true);
@@ -535,7 +550,11 @@ function stopRoutine() {
   isRunning = false;
   currentPhase = "idle";
   if (phaseBar) phaseBar.reset();
-  qs("#btn-play-pause").textContent = "Start";
+  const playBtnStop = qs("#btn-play-pause");
+  if (playBtnStop) {
+    playBtnStop.textContent = "Start";
+    playBtnStop.setAttribute("aria-label", "Start practice");
+  }
   qs("#phase-label").textContent = "Ready";
   qs("#status-message").textContent = "";
   if (window.timeTracker && window.timeTracker.sessionStartTime) {
@@ -597,21 +616,58 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // If a routine is specified in the query string, automatically select and
-  // display it.  The parameter name is "routine" and should correspond to a
-  // key in the ROUTINES object (case‑insensitive).  For example,
-  // eyes.html?routine=alert will select the Alert sequence.  This does not
-  // trigger start immediately; it simply preselects the sequence and shows
-  // the preferences screen.
+  // Unified URL query parameter API: routine (key | RANDOM | CUSTOM), count/exercises, sec/seconds, rest, rounds, audio, autostart=1
   const params = new URLSearchParams(window.location.search);
-  if (params.has("routine")) {
-    const r = params.get("routine");
-    if (r) {
-      const key = r.toUpperCase();
-      if (ROUTINES[key]) {
-        handleRoutineSelected(key);
-      }
+  const rawRoutine = (params.get("routine") || "").trim().toUpperCase();
+  const rawCount = params.get("count") ?? params.get("exercises");
+  const parsedCount = rawCount != null ? parseInt(rawCount, 10) : NaN;
+  const rawSec = params.get("sec") ?? params.get("seconds");
+  const rawRest = params.get("rest");
+  const rawRounds = params.get("rounds");
+  const rawAudio = params.get("audio");
+  const autostart = params.get("autostart") === "1" || params.get("autostart") === "true";
+
+  if (rawAudio === "0" || rawAudio === "1") {
+    audioEnabled = rawAudio === "1";
+    if (audioToggle) {
+      audioToggle.dataset.on = audioEnabled ? "1" : "0";
+      const labelSpan = audioToggle.querySelector(".pill-label");
+      if (labelSpan) labelSpan.textContent = audioEnabled ? "On" : "Off";
     }
+  }
+  if (rawSec != null && !isNaN(parseInt(rawSec, 10))) {
+    const v = Math.max(5, Math.min(300, parseInt(rawSec, 10)));
+    const el = qs("#input-seconds");
+    if (el) el.value = String(v);
+    prefs.secondsPerMovement = v;
+  }
+  if (rawRest != null && !isNaN(parseInt(rawRest, 10))) {
+    const v = Math.max(0, Math.min(60, parseInt(rawRest, 10)));
+    const el = qs("#input-rest");
+    if (el) el.value = String(v);
+    prefs.restBetween = v;
+  }
+  if (rawRounds != null && !isNaN(parseInt(rawRounds, 10))) {
+    const v = Math.max(1, Math.min(10, parseInt(rawRounds, 10)));
+    const el = qs("#input-rounds");
+    if (el) el.value = String(v);
+    prefs.rounds = v;
+  }
+
+  let deepLinked = false;
+  const routineAlias = rawRoutine === "DOPAMINE" ? "ALERT" : (rawRoutine === "GROUNDING" ? "GROUND" : rawRoutine);
+  if (routineAlias === "CUSTOM" || (!routineAlias && !isNaN(parsedCount))) {
+    handleCustomSequence(isNaN(parsedCount) ? 5 : parsedCount);
+    deepLinked = true;
+  } else if (routineAlias === "RANDOM") {
+    pickRandomRoutine();
+    deepLinked = true;
+  } else if (routineAlias && ROUTINES[routineAlias]) {
+    handleRoutineSelected(routineAlias);
+    deepLinked = true;
+  }
+  if (deepLinked && autostart) {
+    collectPrefsAndStart();
   }
 
   // Stats button handler
