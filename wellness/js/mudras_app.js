@@ -13,7 +13,8 @@ let mudraSequence = [];
 let prefs = {
   count: 3,
   secondsPerMudra: 45,
-  restBetween: 5
+  restBetween: 5,
+  rounds: 1
 };
 
 let isRunning = false;
@@ -52,16 +53,22 @@ function switchScreen(id) {
   });
 }
 
-// Generate a random mudra sequence
+// Generate a random mudra sequence (repeats cleanly across prefs.rounds)
 function generateMudraSequence(count) {
   const maxCount = Math.min(count, MUDRA_FILES.length);
   const shuffled = [...MUDRA_FILES].sort(() => Math.random() - 0.5);
   const selected = shuffled.slice(0, maxCount);
+  const totalRounds = Math.max(1, Math.min(10, parseInt(prefs.rounds, 10) || 1));
 
-  mudraSequence = selected.map((file, idx) => ({
-    file,
-    label: `Mudra ${idx + 1}`
-  }));
+  mudraSequence = [];
+  for (let r = 1; r <= totalRounds; r++) {
+    selected.forEach((file, idx) => {
+      mudraSequence.push({
+        file,
+        label: totalRounds > 1 ? `Round ${r}/${totalRounds} · Mudra ${idx + 1}` : `Mudra ${idx + 1}`
+      });
+    });
+  }
 }
 
 // Build preview strip and setup player UI
@@ -441,12 +448,13 @@ function initMudrasApp() {
     });
   }
 
-  // Unified URL query parameter API: routine (RANDOM | CUSTOM | SINGLE), count/exercises, sec/seconds, rest, audio, autostart=1
+  // Unified URL query parameter API: routine (RANDOM | CUSTOM | SINGLE), count/exercises, sec/seconds, rest, rounds, audio, autostart=1
   const params = new URLSearchParams(window.location.search);
   const rawRoutine = (params.get("routine") || "").trim().toUpperCase();
   const rawCount = params.get("count") ?? params.get("exercises");
   const rawSec = params.get("sec") ?? params.get("seconds");
   const rawRest = params.get("rest");
+  const rawRounds = params.get("rounds");
   const rawAudio = params.get("audio");
   const autostart = params.get("autostart") === "1" || params.get("autostart") === "true";
 
@@ -475,6 +483,12 @@ function initMudrasApp() {
     const el = qs("#input-rest");
     if (el) el.value = String(v);
     prefs.restBetween = v;
+  }
+  if (rawRounds != null && !isNaN(parseInt(rawRounds, 10))) {
+    const v = Math.max(1, Math.min(10, parseInt(rawRounds, 10)));
+    const el = qs("#input-rounds");
+    if (el) el.value = String(v);
+    prefs.rounds = v;
   }
 
   if (rawRoutine || rawCount != null || rawSec != null || autostart) {
